@@ -147,7 +147,7 @@ plotter = pv.Plotter(image_scale=2, off_screen=True, window_size=(1920, 1080))  
 
 # Add the volume data (this represents the automata state)
 # Disable the automatic color bar using show_scalar_bar=False
-plotter.add_mesh(grid, scalars="state", opacity=opacity_values, cmap=cmap, show_scalar_bar=False)
+plotter.add_volume(grid, scalars="state", opacity=opacity_values, cmap=cmap, show_scalar_bar=False)
 
 # Now manually add the color bar with the desired properties
 plotter.add_scalar_bar(title="State Value", vertical=True, width=0.02, position_x=0.85)
