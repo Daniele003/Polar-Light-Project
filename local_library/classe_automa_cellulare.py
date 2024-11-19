@@ -88,13 +88,12 @@ class cellular_auomata_3D:
         elif (not self.nextstate[x][y][z].is_active()) and (x,y,z) in self.active_cells:
             self.active_cells = list(filter(lambda w: w != (x,y,z), self.active_cells))
 
-    def next_state(self, save=True, reduced=False):
+    def next_state(self, reduced=False):
         self.nextstate = self.state.copy() # passaggio fondamentale per evitare che la modifica di una cella non influisca sulle altre tra una simulazione e l'altra
         if reduced:
             already_done = []
             for X, Y, Z in self.active_cells:
                 around = self.get_neighborhood_coords(x=X,y=Y,z=Z)
-                #around = {}
                 around[str(np.array((0,0,0)))] = np.array((X,Y,Z))
                 # simulo la cella attiva e i suoi vicini per consentire la propagazione
                 for x,y,z in around.values():
@@ -105,8 +104,7 @@ class cellular_auomata_3D:
                 for y in range(len(self.state[x])):
                     for z in range(len(self.state[x][y])):
                         if self.domain(x,y,z): self.apply_rules(x, y, z)
-        if save:
-            self.state = self.nextstate
+        self.state = self.nextstate
         return self.nextstate
     
     def __str__(self):

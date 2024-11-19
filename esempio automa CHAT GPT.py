@@ -27,28 +27,30 @@ def rule_1(cella, vicinato):
     return cella  # Altrimenti la cella rimane com'è
 
 rule_2 = lambda c,n: cell(1*(not np.sum([a for a in n.values()]) == 0))
-rule_3 = lambda c,v: cell(int(bool(str(np.array((0,-1,0))) in v.keys())))
+rule_3 = lambda c,v: cell(int(bool(str(np.array((0,-1,-1))) in v.keys() and self.state[v[str(np.array((0,-1,-1)))][0],v[str(np.array((0,-1,-1)))][1],v[str(np.array((0,-1,-1)))][2]].value == 1)))
 
 # Creazione della matrice di stato iniziale
-dimensione = 3
+dimensione = 5
 state_matrix = create_initial_state(dimensione)
 
 # Definizione della lista delle celle attive iniziali (per esempio, tutte)
 #active_cells = [(x, y, z) for x in range(dimensione) for y in range(dimensione) for z in range(dimensione)]
 
 # Creazione dell'automa cellulare 3D
-rules_list = [rule_3]
-automata = cellular_auomata_3D(state_matrix, active_cells, rules_list)
+rules_list = [rule_1,rule_2]
+automata1 = cellular_auomata_3D(state_matrix, active_cells, rules_list)
+automata2 = cellular_auomata_3D(state_matrix, active_cells, rules_list)
 
 # Visualizzazione dello stato iniziale
 print("Stato iniziale:")
-print(automata)
+print(automata1)
 
 # Esecuzione di alcune iterazioni
 for t in range(10):  # Eseguiamo 10 iterazioni
-    s1 = np.vectorize(str)(automata.next_state(save=False, reduced=False))
-    s2 = np.vectorize(str)(automata.next_state(save=False, reduced=True))
+    if not input("press enter to clear ... "): os.system("cls")
+    s1 = np.vectorize(str)(automata1.next_state(reduced=False))
+    s2 = np.vectorize(str)(automata2.next_state(reduced=True))
     print("le due simulazioni si equivalgono: ", str(s1) == str(s2))
     print(f"\nStato dopo iterazione {t + 1}:")
-    print("s1:\n",str(s1),"\ns2:\n",str(s2))
-    if not input("press enter to clear ... "): os.system("cls")
+    #print("s1:\n",str(s1),"\ns2:\n",str(s2))
+    print(automata2)
