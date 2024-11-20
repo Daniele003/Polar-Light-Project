@@ -20,7 +20,7 @@ class Cell:
         Initializes the cell with a given value.
 
         Args:
-            value (float): The initial value of the cell.
+            value (any): The initial value of the cell.
         """
         self.value = value
 
@@ -51,6 +51,11 @@ class CellularAutomata3D:
         state (np.ndarray): A 3D numpy array representing the current state of the automaton.
         active_cells (list): A list of tuples representing the coordinates of active cells.
         rules (list): A list of functions representing the rules for cell state transitions.
+                      these function must take as first parameter the cell, and as second parameter
+                      the dictionary of neighbours positions, where the keys are strings that represents
+                      the relative position around the cell and the value is a np.array with the coords
+                      (e.g. (left and behind neighbour of cell in (3,3,3)):
+                      {'[0,-1,0]': np.array([3,2,3]), '[-1,0,0]': np.array([2,3,3]), ...}).
         domain (function): A lambda function defining the geometric constraints for cell simulation.
         echo (bool): A flag indicating whether to print warnings for out-of-bounds coordinates.
 
@@ -165,7 +170,8 @@ class CellularAutomata3D:
             reduced (bool): If True, only active cells and their neighbors are processed; otherwise, all cells are processed.
 
         Returns:
-            np.ndarray: The next state of the cellular automaton as a 3D numpy array.
+            np.ndarray: The next state of the cellular automaton as a 3D numpy array. Notice that in any case the actual state
+                        will be replaced by the new one.
         """
         self.nextstate = self.state.copy()  # Create a copy of the current state for updates
         if reduced:
