@@ -2,43 +2,65 @@ import os
 import random
 import numpy as np
 
-class cell:
+
+class Cell:
     """
-    Represents a single cell in the cellular automata.
+    Represents a single cell in the cellular automaton.
 
     Attributes:
-        value (float): The value of the cell, which can be used to represent its state.
+        value (float): The value of the cell, which can be used to determine its state (active or inactive).
 
     Methods:
-        is_active(): Returns True if the cell is active (i.e., its value is non-zero), False otherwise.
+        is_active(): Returns True if the cell is considered active (non-zero value).
         __str__(): Returns a string representation of the cell's value.
     """
+
     def __init__(self, value):
+        """
+        Initializes the cell with a given value.
+
+        Args:
+            value (float): The initial value of the cell.
+        """
         self.value = value
 
     def is_active(self):
+        """
+        Checks if the cell is active.
+
+        Returns:
+            bool: True if the cell's value is non-zero, otherwise False.
+        """
         return bool(self.value)
 
     def __str__(self):
+        """
+        Returns a string representation of the cell.
+
+        Returns:
+            str: The string representation of the cell's value.
+        """
         return str(self.value)
 
-class cellular_auomata_3D:
+
+class CellularAutomata3D:
     """
-    Represents a 3D cellular automata.
+    Represents a 3D cellular automaton.
 
     Attributes:
-        state (numpy.ndarray): The current state of the cellular automata, where each element is a cell object.
-        active_cells (list): A list of the coordinates of the currently active cells.
-        rules (list): A list of functions that define the rules for updating the state of the cells.
-        domain (function): A function that defines the geometry of the simulation space.
-        echo (bool): If True, prints a warning when the domain admits out-of-bound coordinates.
+        state (np.ndarray): A 3D numpy array representing the current state of the automaton.
+        active_cells (list): A list of tuples representing the coordinates of active cells.
+        rules (list): A list of functions representing the rules for cell state transitions.
+        domain (function): A lambda function defining the geometric constraints for cell simulation.
+        echo (bool): A flag indicating whether to print warnings for out-of-bounds coordinates.
 
     Methods:
-        get_neighborhood_coords(x, y, z): Returns a dictionary of the coordinates of the neighboring cells of the cell at (x, y, z).
-        apply_rules(x, y, z, near=None): Applies the rules in the rules list to the cell at (x, y, z) and updates the next state.
-        next_state(reduced=False): Computes the next state of the cellular automata and updates the state attribute.
-        __str__(): Returns a string representation of the current state of the cellular automata.
+        get_neighborhood_coords(x, y, z): Returns the coordinates of neighboring cells.
+        apply_rules(x, y, z, near=None): Applies the defined rules to the cell at (x, y, z).
+        next_state(reduced=False): Computes the next state of the cellular automaton.
+        __str__(): Returns a string representation of the current state of the automaton.
     """
+
     def __init__(
         self,
         state_matrix,
@@ -47,133 +69,168 @@ class cellular_auomata_3D:
         simulation_space_geometry=lambda x, y, z: x**2 + y**2 + z**2 <= 10**2,
         avvisi=False,
     ):
+        """
+        Initializes the cellular automaton with the provided state, active cells, and rules.
+
+        Args:
+            state_matrix (np.ndarray): The initial state of the automaton as a 3D numpy array of Cell objects.
+            lista_celle_attive (list): A list of tuples representing the coordinates of initially active cells.
+            rules_list (list): A list of functions that define the rules for cell state transitions.
+            simulation_space_geometry (function): A lambda function to define the simulation space geometry.
+            avvisi (bool): A flag to enable or disable warning messages for out-of-bounds coordinates.
+        """
         self.state = state_matrix
         self.active_cells = lista_celle_attive
         self.rules = rules_list
-        self.domain = simulation_space_geometry  # use this lamba function to check if you should simulate the cell or not. (the default geometry is a sphere with radius 10 centered in 0,0,0 so there is just a half quarter of the sphere that is inside the matrix).
-        self.echo = avvisi
+        self.domain = simulation_space_geometry  # Geometry function to determine if a cell should be simulated
+        self.echo = avvisi  # Flag for printing warnings
 
     def get_neighborhood_coords(self, x, y, z):
         """
-        Computes the coordinates of the neighboring cells of the cell at (x, y, z).
+        Retrieves the coordinates of neighboring cells around a given cell.
 
         Args:
-            x (int): The x-coordinate of the cell.
-            y (int): The y-coordinate of the cell.
-            z (int): The z-coordinate of the cell.
+            x (int): The x-coordinate of the target cell.
+            y (int): The y-coordinate of the target cell.
+            z (int): The z-coordinate of the target cell.
 
         Returns:
-            dict: A dictionary where the keys are the relative coordinates of the neighboring cells and the values are their absolute coordinates.
+            dict: A dictionary mapping the relative position of each neighbor to its absolute coordinates.
         """
         neighbours = {}
-        pos = np.array([x, y, z])
-        out_positions = []
-        changes = np.array([
-            [-1, -1, -1], [-1, -1, 0], [-1, -1, 1], [-1, 0, -1], [-1, 0, 0], [-1, 0, 1],
-            [-1, 1, -1], [-1, 1, 0], [-1, 1, 1], [0, -1, -1], [0, -1, 0], [0, -1, 1],
-            [0, 0, -1], [0, 0, 0], [0, 0, 1], [0, 1, -1], [0, 1, 0], [0, 1, 1],
-            [1, -1, -1], [1, -1, 0], [1, -1, 1], [1, 0, -1], [1, 0, 0], [1, 0, 1],
-            [1, 1, -1], [1, 1, 0], [1, 1, 1]
-        ])
+        pos = np.array([x, y, z])  # Current cell position
+        out_positions = []  # List to track out-of-bounds positions
+        changes = np.array(
+            [
+                [-1, -1, -1], [-1, -1, 0], [-1, -1, 1],
+                [-1, 0, -1], [-1, 0, 0], [-1, 0, 1],
+                [-1, 1, -1], [-1, 1, 0], [-1, 1, 1],
+                [0, -1, -1], [0, -1, 0], [0, -1, 1],
+                [0, 0, -1], [0, 0, 0], [0, 0, 1],
+                [0, 1, -1], [0, 1, 0], [0, 1, 1],
+                [1, -1, -1], [1, -1, 0], [1, -1, 1],
+                [1, 0, -1], [1, 0, 0], [1, 0, 1],
+                [1, 1, -1], [1, 1, 0], [1, 1, 1],
+            ]
+        )
+
+        # Iterate through all possible neighbor positions
         for v in changes:
-            target = pos + v
-            if self.domain(target[0], target[1], target[2]):
-                if np.all(target >= 0) and np.all(target < self.state.shape):  # check that the cell is present in the matrix and not out of bounds
-                    neighbours[str(v)] = target  # using a dictionary allows for the insertion of directional rules as well
+            target = pos + v  # Calculate target position
+            if self.domain(target[0], target[1], target[2]):  # Check if within simulation domain
+                if np.all(target >= 0) and np.all(target < self.state.shape):  # Ensure within bounds of state matrix
+                    neighbours[str(v)] = target  # Store valid neighbor position
                 else:
-                    out_positions.append(target)
-        if self.echo:
-            print("WARNING: the domain admit (" + str(out_positions) + ") out of bound for the state matrix!")
-            if not input("press enter to clear ... "):
-                os.system("cls")
+                    out_positions.append(target)  # Track out-of-bounds positions
+
+        # Print warnings if out-of-bounds positions exist
+        if self.echo and out_positions:
+            print(
+                "WARNING: the domain admits the following out-of-bounds positions: "
+                + str(out_positions)
+            )
+            if not input("Press enter to clear ... "):
+                os.system("cls")  # Clear the console
+
         return neighbours
 
     def apply_rules(self, x, y, z, near=None):
         """
-        Applies the rules in the rules list to the cell at (x, y, z) and updates the next state.
+        Applies the defined rules to the cell at the specified coordinates.
 
         Args:
-            x (int): The x-coordinate of the cell.
-            y (int): The y-coordinate of the cell.
-            z (int): The z-coordinate of the cell.
-            near (dict, optional): A dictionary of the coordinates of the neighboring cells. If not provided, it will be computed using get_neighborhood_coords().
-
-        Notes:
-            Each rule in the rules list must be a function that takes the current cell and its neighborhood as parameters and returns the updated cell.
-            The rules are applied in the order they are listed.
-            The list of active cells is updated accordingly.
+            x (int): The x-coordinate of the target cell.
+            y (int): The y-coordinate of the target cell.
+            z (int): The z-coordinate of the target cell.
+            near (dict, optional): A dictionary of neighboring coordinates. If None, neighbors will be retrieved.
         """
         if near is None:
-            near = self.get_neighborhood_coords(x=x, y=y, z=z)  # save the list of neighbors
-        for rule in self.rules:  # apply the rules in the order they are listed
+            near = self.get_neighborhood_coords(x=x, y=y, z=z)  # Get neighboring cell coordinates
+        
+        # Apply each rule in the defined order
+        for rule in self.rules:
             self.nextstate[x][y][z] = rule(self.state[x][y][z], near)
-        # update the list of active cells
+
+        # Update the list of active cells based on the new state
         if self.nextstate[x][y][z].is_active() and (x, y, z) not in self.active_cells:
-            self.active_cells.append((x, y, z))
-        elif (not self.nextstate[x][y][z].is_active()) and (x, y, z) in self.active_cells:
-            self.active_cells = list(filter(lambda w: w != (x, y, z), self.active_cells))
+            self.active_cells.append((x, y, z))  # Add to active cells if it becomes active
+        elif not self.nextstate[x][y][z].is_active() and (x, y, z) in self.active_cells:
+            self.active_cells = list(filter(lambda w: w != (x, y, z), self.active_cells))  # Remove from active cells if it becomes inactive
 
     def next_state(self, reduced=False):
         """
-        Computes the next state of the cellular automata and updates the state attribute.
+        Computes the next state of the cellular automaton.
 
         Args:
-            reduced (bool, optional): If True, only the cells in the active_cells list and their neighbors are updated. If False, the entire state matrix is updated.
+            reduced (bool): If True, only active cells and their neighbors are processed; otherwise, all cells are processed.
 
         Returns:
-            numpy.ndarray: The next state of the cellular automata.
+            np.ndarray: The next state of the cellular automaton as a 3D numpy array.
         """
-        self.nextstate = self.state.copy()  # this is a fundamental step to avoid that the modification of a cell affects the others between one simulation and the next
+        self.nextstate = self.state.copy()  # Create a copy of the current state for updates
         if reduced:
-            already_done = []
+            already_done = []  # Track already processed cells
             for X, Y, Z in self.active_cells:
-                around = self.get_neighborhood_coords(x=X, y=Y, z=Z)
-                around[str(np.array((0, 0, 0)))] = np.array((X, Y, Z))
-                # simulate the active cell and its neighbors to allow propagation
+                around = self.get_neighborhood_coords(x=X, y=Y, z=Z)  # Get neighbors of active cells
+                around[str(np.array((0, 0, 0)))] = np.array((X, Y, Z))  # Include the active cell itself
+                
+                # Simulate the active cell and its neighbors
                 for x, y, z in around.values():
                     if self.domain(x, y, z) and (x, y, z) not in already_done:
-                        self.apply_rules(x, y, z)
-                    already_done.append((x, y, z))
+                        self.apply_rules(x, y, z)  # Apply rules to each valid neighbor
+                    already_done.append((x, y, z))  # Mark as processed
         else:
+            # Process all cells in the state matrix
             for x in range(len(self.state)):
                 for y in range(len(self.state[x])):
                     for z in range(len(self.state[x][y])):
                         if self.domain(x, y, z):
-                            self.apply_rules(x, y, z)
-        self.state = self.nextstate
+                            self.apply_rules(x, y, z)  # Apply rules to each valid cell
+
+        self.state = self.nextstate  # Update the state to the next state
         return self.nextstate
 
     def __str__(self):
         """
-        Returns a string representation of the current state of the cellular automata.
+        Returns a string representation of the current state of the cellular automaton.
 
-        The representation is a 2D projection of the 3D state matrix, where each row represents a slice along the x-axis.
+        Returns:
+            str: A formatted string displaying the state of the automaton layer by layer.
         """
         matrix_2d_projection = []
         for i, p in enumerate(self.state):
             rows = [f"x={i}:"]
             for row in p:
-                rows.append(" ".join(str(item) for item in row))
-            matrix_2d_projection.append("\n".join(rows))
-        return "\n\n".join(matrix_2d_projection)
+                rows.append(" ".join(str(item) for item in row))  # Join cell values in each row
+            matrix_2d_projection.append("\n".join(rows))  # Join rows for each layer
+        return "\n\n".join(matrix_2d_projection)  # Join layers for final output
+
 
 if __name__ == "__main__":
-    # INITIALIZATION
-    space_dim = 5
-    initial_state = np.empty(shape=(space_dim, space_dim, space_dim), dtype=cell)
+    # Initialization of the cellular automaton
+    space_dim = 5  # Define the dimensions of the 3D space
+    initial_state = np.empty(shape=(space_dim, space_dim, space_dim), dtype=Cell)  # Create an empty 3D array of Cells
+
+    # Populate the initial state with random Cell instances
     for a in range(len(initial_state)):
         for b in range(len(initial_state[a])):
             for c in range(len(initial_state[a][b])):
-                initial_state[a][b][c] = cell(random.random())
-    aurora = cellular_auomata_3D(
+                initial_state[a][b][c] = Cell(random.random())  # Assign a random value to each cell
+
+    # Create an instance of the CellularAutomata3D class
+    aurora = CellularAutomata3D(
         state_matrix=initial_state, lista_celle_attive=[], rules_list=[]
-    )  # creating the aurora cellular automata
-    print(aurora)  # TEST visualizzazione stato
-    if not input("press enter to clear ... "):
-        os.system("cls")
-    # TEST NEIGHBORHOOD
-    print(aurora.get_neighborhood_coords(3, 3, 3))
-    print(aurora.get_neighborhood_coords(0, 0, 0))
-    print(aurora.get_neighborhood_coords(-3, -3, -3))
-    if not input("press enter to clear ... "):
-        os.system("cls")
+    )
+
+    print(aurora)  # Display the initial state of the automaton
+
+    if not input("Press enter to clear ... "):
+        os.system("cls")  # Clear the console
+
+    # Test retrieving neighborhood coordinates
+    print(aurora.get_neighborhood_coords(3, 3, 3))  # Get neighbors of a cell in the middle
+    print(aurora.get_neighborhood_coords(0, 0, 0))  # Get neighbors of a corner cell
+    print(aurora.get_neighborhood_coords(-3, -3, -3))  # Test out-of-bounds coordinates
+
+    if not input("Press enter to clear ... "):
+        os.system("cls")  # Clear the console
