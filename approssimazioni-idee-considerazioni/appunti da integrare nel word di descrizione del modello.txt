@@ -1,0 +1,10 @@
+- statistica di Boltzmann per determinare quantità di atomi eccitati
+
+- se due particelle AE entrano nella stessa cella le trattiamo come un'unica cosa
+- se due particelle AE sono insieme in una cella possono continuare a viaggiare insieme o splittarsi? (possiamo l'energia rimanente della particella può essere spezzata e scatterata in più direzioni)?
+
+- peso della quantità di fotoni determinato dal rapporto della numerosità di un certo tipo di fotone rispetto al numero totale di tutti i fotoni emessi dalla cella
+
+- particelle di velocità diversa tramite probabilità massima inferiore a uno (e probabilità molto intensa a partire dal centro alto e diminuisce allontanarsi da quel punto).
+
+- quando la particella AE arriva sul bordo la cancelliamo allo stato successivo.
