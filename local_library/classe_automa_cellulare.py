@@ -251,14 +251,13 @@ if __name__ == "__main__":
     # Definizione delle regole di transizione
     def rule_example(cell, neighbors):
         active_neighbors = sum(1 for n1,n2,n3 in neighbors.values() if automaton.state[n1,n2,n3].is_active())
-        active_neighbors /= len(neighbors)
         if cell.is_active():
-            return Cell(cell.value - active_neighbors)
+            return Cell(0)
         else:
-            return Cell(cell.value + active_neighbors)
+            return Cell(int(active_neighbors <= 1))
 
     # Impostazioni iniziali
-    dimension = 30  # Dimensione della griglia
+    dimension = 11  # Dimensione della griglia
     initial_state = np.array([[[Cell(0) for _ in range(dimension)] for _ in range(dimension)] for _ in range(dimension)])
     a = [(dimension//2,dimension//2,dimension//2)] #
     for x,y,z in a:
@@ -279,8 +278,8 @@ if __name__ == "__main__":
 
         # Proiezione 2D della terza dimensione
         state_2d = np.sum([[[cell.value for cell in row] for row in layer] for layer in automaton.state], axis=0)
+        os.system("cls")  # Clear the console
         print("frame:",frame,"\n",state_2d)
-        #if not input("Press enter to clear ... "): os.system("cls")  # Clear the console
 
         # Plot dello stato attuale
         plt.imshow(state_2d, cmap='hot')
