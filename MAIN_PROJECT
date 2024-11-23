@@ -1,0 +1,196 @@
+import numpy as np
+from scipy.integrate import quad
+import random
+
+class Cell:
+    kB = 8.617 * 10**(-5)  # Boltzmann constant [eV/K]
+    boltzmann = lambda E, A, T: A * np.exp(-E / (Cell.kB * T))
+
+    species = {
+        "O": 1e11,   # particles/m^3
+        "N": 1e11,   # "           "
+        "N2": 5e15   # "           "
+    }
+
+    species_energies = {
+        "O": [0, 1.97, 2.22],    # energies [eV]
+        "N": [0, 1.89, 2.38],    # "           "
+        "N2": [0, 1.63, 3.17]    # "           "
+    }
+
+    def __init__(self, energy, position, species=species):
+        self.energy = energy
+        self.position = position
+        self.species = species
+
+        self.T = 1.5 * self.kB * self.energy
+        self.species_energy_states = self._calculate_species_energy_states()
+
+        self.is_source = False
+        self.neighbors = []
+        self.nord_neighs = []
+
+    def _calculate_species_energy_states(self):
+        species_energy_states = {}
+
+        for species, N in self.species.items():
+
+            A = N / (Cell.kB * self.T)
+
+            energies = np.array(self.species_energies.get(species))
+
+            G_part, _ = quad(Cell.boltzmann, energies[0], energies[1], args = (A, self.T))
+            L_part, _ = quad(Cell.boltzmann, energies[1], energies[2], args = (A, self.T))
+            H_part, _ = quad(Cell.boltzmann, energies[2], np.inf, args = (A, self.T))
+            # DEBUG: part_sum = sum([G_part,L_part,H_part])
+            
+            # Salviamo i risultati in un dizionario per specie
+            species_energy_states[species] = [G_part, L_part, H_part]
+        
+        return species_energy_states
+    
+    def show(self):
+        print(f"""
+        Energy          : {self.energy} eV
+        Position        : {self.position}
+        Species         : {self.species}
+        Species Energies: {self.species_energies}
+        Energy States   : {self.species_energy_states}
+        Is Source       : {self.is_source}
+        """)
+
+
+
+
+class CellularAutomata:
+
+    parallelepiped = lambda x, y, z, a, b, c: x <= a and y <= b and z <= c
+    cube = lambda x, y, z, l: x <= l and y <= l and z <= l
+    sphere = lambda x, y, z, r: x**2 + y**2 + z**2 <= r**2
+    elissoid = lambda x, y, z, a, b, c: (x**2 / a**2) +(y**2 / b**2) + (z**2 / c**2) <= 1
+
+    def decay(cell):
+        cell.energy *= .5
+    
+    rules = [decay]
+
+    def __init__(self, state, rules = rules, subdomain = cube):
+        self.state = state
+        self.shape = state.shape
+        self.subdomain = subdomain
+        self.rules = rules
+    
+    def get_neighbors(self, x, y, z):
+        neighbors = []
+        # nord_neighs = []
+        pos = np.array([x, y, z])
+        directions = np.array(
+            [
+                [-1, -1, -1], [-1, -1, 0], [-1, -1, 1],
+                [-1, 0, -1], [-1, 0, 0], [-1, 0, 1],
+                [-1, 1, -1], [-1, 1, 0], [-1, 1, 1],
+                [0, -1, -1], [0, -1, 0], [0, -1, 1],
+                [0, 0, -1], [0, 0, 0], [0, 0, 1],
+                [0, 1, -1], [0, 1, 0], [0, 1, 1],
+                [1, -1, -1], [1, -1, 0], [1, -1, 1],
+                [1, 0, -1], [1, 0, 0], [1, 0, 1],
+                [1, 1, -1], [1, 1, 0], [1, 1, 1],
+            ]
+        )
+        for d in directions:
+            neigh_pos = pos + d  # neighbor's position
+            if np.all(neigh_pos >= 0) and np.all(neigh_pos < self.state.shape):
+                if self.subdomain(neigh_pos[0], neigh_pos[1], neigh_pos[2], self.shape[0]):                
+                    neighbors.append(self.state[tuple(neigh_pos)])
+                    # if neigh_pos[1] < pos[1]:
+                        # nord_neighs.append(self.state[tuple(neigh_pos)])
+        return neighbors # , nord_neighs
+    
+    def get_nord_neighs(self, x, y, z):
+        nord_neighs = []
+        pos = np.array([x, y, z])
+        directions = np.array(
+            [
+                [-1, -1, -1], [-1, -1, 0], [-1, -1, 1],
+                [-1, 0, -1], [-1, 0, 0], [-1, 0, 1],
+                [-1, 1, -1], [-1, 1, 0], [-1, 1, 1],
+                [0, -1, -1], [0, -1, 0], [0, -1, 1],
+                [0, 0, -1], [0, 0, 0], [0, 0, 1],
+                [0, 1, -1], [0, 1, 0], [0, 1, 1],
+                [1, -1, -1], [1, -1, 0], [1, -1, 1],
+                [1, 0, -1], [1, 0, 0], [1, 0, 1],
+                [1, 1, -1], [1, 1, 0], [1, 1, 1],
+            ]
+        )
+        for d in directions:
+            neigh_pos = pos + d  # neighbor's position
+            if np.all(neigh_pos >= 0) and np.all(neigh_pos < self.state.shape):
+                if neigh_pos[1] < pos[1]:
+                    if self.subdomain(neigh_pos[0], neigh_pos[1], neigh_pos[2], self.shape[0]):
+                        nord_neighs.append(self.state[tuple(neigh_pos)])
+        return nord_neighs    # list of objects
+
+    """
+    @staticmethod
+    def random_state(shape, E_max = 10e10, E_min = 10e3):
+        state = np.empty(shape, dtype = object)
+        for i in range(shape[0]):
+            for j in range(shape[1]):
+                for k in range(shape[2]):
+                    E = random.uniform(E_min, E_max)
+                    pos = (i, j, k)
+                    state[i, j, k] = Cell(E, pos)
+        
+        automata = CellularAutomata(state)
+
+        for i in range(shape[0]):
+            for j in range(shape[1]):
+                for k in range(shape[2]):
+                    automata.state[i, j, k].neighbors = automata.get_neighbors(i, j, k)
+                    automata.state[i, j, k].nord_neighs = automata.get_nord_neighs(i, j, k)
+    """
+    
+    def get_mean_energy(self):
+        energies = []
+        for x in range(self.shape[0]):
+            for y in range(self.shape[1]):
+                for z in range(self.shape[2]):
+                    energies.append(self.state[x, y, z].energy)
+        return np.mean(np.array(energies))
+
+    def next_state(self):
+        for x in range(self.shape[0]):
+            for y in range(self.shape[1]):
+                for z in range(self.shape[2]):
+                    for r in self.rules:
+                        r(self.state[x, y, z])
+
+
+
+def init_state(shape, E_max = 10e10, E_min = 10e3):
+        state = np.empty(shape, dtype = object)
+        for i in range(shape[0]):
+            for j in range(shape[1]):
+                for k in range(shape[2]):
+                    E = random.uniform(E_min, E_max)
+                    pos = (i, j, k)
+                    state[i, j, k] = Cell(E, pos)
+        
+        automata = CellularAutomata(state)
+
+        for i in range(shape[0]):
+            for j in range(shape[1]):
+                for k in range(shape[2]):
+                    automata.state[i, j, k].neighbors = automata.get_neighbors(i, j, k)
+                    automata.state[i, j, k].nord_neighs = automata.get_nord_neighs(i, j, k)
+        return automata
+
+
+
+if __name__ == "__main__":
+    #c = Cell(10e7, (1,1,1))    # works only in range [10e3;10e10] (?)
+    #c.show()
+    aurora = init_state((10,10,10))
+    print(aurora.get_mean_energy())
+    aurora.next_state()
+    print(aurora.get_mean_energy())
