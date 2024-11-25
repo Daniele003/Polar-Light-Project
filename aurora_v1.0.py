@@ -84,7 +84,7 @@ class CellularAutomata:
             cell.energy += 5 * 1e13     # for now static
             cell._temperature_update(cell.energy)
             cell.species_energy_states = cell._calculate_species_energy_states()
-            cell.has_particle = True    #   NEW
+            cell.has_particle = True    # NEW   ## change this to integer counter
         else:
             # radiation wasn't received so
             cell.has_particle = False # NEW
@@ -99,10 +99,11 @@ class CellularAutomata:
         cell.energy -= cell.radiative_energy
         cell._temperature_update(cell.energy)
         cell.species_energy_states = cell._calculate_species_energy_states()
+        # consider creating an attribute for Cell class
 
     @staticmethod
     def diffusion(cell):
-        t_step = 0.02
+        t_step = 0.02   # <-- reduce this to ～1/2000
         K = 1   # heat diffusion coeff.
         A = 1   # cell's surface [m^2]
         weight_list = []
@@ -115,10 +116,13 @@ class CellularAutomata:
             if np.linalg.norm(pointer) != 0:    # avoids ZeroDivisionError
 
                 # computes a weight based on B field lines
+                # the weight has to be converted into logarithmic scale space
+                # to better distribute diffusion to the neigh's
+                # (instead of current linear scale space)
                 weight = (np.linalg.norm(pointer @ B_field_lines) + 1) * .5
 
                 T_grad = (neigh.T - cell.T) / np.linalg.norm(pointer) 
-                q = -K * T_grad * weight    # NEW
+                q = -K * weight * T_grad     # NEW
                 diffused_E = q * A * t_step
 
                 # updates energies
@@ -139,9 +143,10 @@ class CellularAutomata:
             weight_list.append(weight)
             
         selected_neigh = random.choices(cell.neighbors, weights = weight_list)[-1]
-        if cell.is_source:
+        if cell.has_particle:   # cell.is_source    # NEWNEWNEW
             selected_neigh.has_particle = True
             selected_neigh.is_source = True
+            cell.has_particle = False   # NEWNEWNEW
     
     rules = [excitation, emission, diffusion]
 
@@ -150,6 +155,7 @@ class CellularAutomata:
         self.shape = state.shape
         self.subdomain = subdomain
         self.rules = rules
+        self.active_cells = []  # NEWNEWNEW
     
     def get_neighbors(self, x, y, z):
         neighbors = []
@@ -204,10 +210,12 @@ class CellularAutomata:
     def get_values(self):   # method for printing/returning useful values
         # energy and temperature --section--
         energies, spec_energy_states, temperatures = [], [], []
+        radiative_energies = [] # NEWNEW
         for x in range(self.shape[0]):
             for y in range(self.shape[1]):
                 for z in range(self.shape[2]):
                     energies.append(self.state[x, y, z].energy)
+                    radiative_energies.append(self.state[x, y, z].radiative_energy) # NEWNEW
                     temperatures.append(self.state[x, y, z].T)
                     spec_energy_states.append(self.state[x, y, z].species_energy_states)
         
@@ -220,6 +228,9 @@ class CellularAutomata:
         avg_T = np.mean(np.array(temperatures))
         σ_T = np.sqrt((1 / N) * np.sum(np.square(temperatures - np.ones(N) * avg_T)))
         γ_T = (1 / N) * np.sum(np.power((temperatures - np.ones(N) * avg_T) / σ_T, 3))
+
+        avg_R = np.mean(np.array(radiative_energies))
+        σ_R = np.sqrt((1 / N) * np.sum(np.square(radiative_energies - np.ones(N) * avg_R)))
         
         # energy level states --section--
         avg_spec_energy_states = {}
@@ -244,6 +255,8 @@ class CellularAutomata:
         <T>     : {avg_T:.4e} K
         σ(T)    : {σ_T:.4e} K
         γ(T)    : {γ_T:.4e} K
+        R: {avg_R:.4e} eV
+        σ_R: {σ_R:.4e} eV
         <state distribution>\n{avg_spec_energy_states}
         """)
         
@@ -251,11 +264,14 @@ class CellularAutomata:
         #return avg_E, σ_E, γ_E, avg_T, σ_T, γ_T, avg_spec_energy_states
 
     def next_state(self):
+        self.active_cells = []
         for x in range(self.shape[0]):
             for y in range(self.shape[1]):
                 for z in range(self.shape[2]):
                     for r in self.rules:
                         r(self.state[x, y, z])
+                    if self.state[x, y, z].has_particle:    # NEW
+                        self.active_cells.append(self.state[x, y, z])
                         #deprecated:
                         #self.state[x, y, z]._temperature_update(self.state[x, y, z].energy)
                         #self.state[x, y, z].species_energy_states = self.state[x, y, z]._calculate_species_energy_states()
@@ -301,5 +317,6 @@ if __name__ == "__main__":
     aurora.next_state()
     aurora.get_values()
 
-    #for i in range(250):
-     #   aurora.next_state()
+    for i in range(3):
+        aurora.next_state()
+        aurora.get_values()
