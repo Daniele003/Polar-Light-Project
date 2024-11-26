@@ -1,0 +1,3 @@
+MULTIPROCESSING
+docs: 	  https://docs.python.org/3/library/multiprocessing.html#multiprocessing.pool.Pool
+explanation: https://www.geeksforgeeks.org/multiprocessing-python-set-1/
