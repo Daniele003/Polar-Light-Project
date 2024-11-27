@@ -259,16 +259,18 @@ if __name__ == "__main__":
     # Impostazioni iniziali
     dimension = 11  # Dimensione della griglia
     initial_state = np.array([[[Cell(0) for _ in range(dimension)] for _ in range(dimension)] for _ in range(dimension)])
-    a = [(dimension//2,dimension//2,dimension//2)] #
+    r = (dimension//2)
+
+    a = [(r,r,r)] #
     for x,y,z in a:
-        initial_state[x][y][z] = Cell(1)  # Inizializzazione delle cellule attive al centro
+        initial_state[x][y][z] = Cell(1)  # Inizializzazione delle celle attive al centro
 
     # Creazione del modello di automa cellulare
     automaton = CellularAutomata3D(
         state_matrix=initial_state,
         lista_celle_attive=a,
         rules_list=[rule_example],
-        simulation_space_geometry=lambda x1,x2,x3: True
+        simulation_space_geometry=lambda x1,x2,x3: (x1-r)**2+(x2-r)**2+(x3-r)**2 <= r**2
     )
 
     # Funzione per aggiornare l'animazione
