@@ -1,0 +1,31 @@
+
+
+l'eccitazione segue il modello di Beer-Lambert (visto in "interazione radiazione-materia") :>
+l'emissione segue i coefficienti di emissioni di Einstein e la distribuzione di boltzmann  :>
+la diffusione è da discutere (quindi in realtà :<)
+
+
+
+def eccitazione(cella):
+    se la cella è una sorgente e si trova su una facciata:
+
+        legge di Beer-Lambert
+        E(r) = E0 * e^(-a*r)
+
+        n = random.uniform(1e6, 1e7)    particelle per metro cubo
+        Ep = random.uniform(1e4, 1e5)   energia media singola particella
+        E0 = n * Ep * V                 energia totale radiazione
+        a = 1e-3, 1e-2                  
+        cella.E += E0 * np.exp(-a * lato)   <-- o una su porzione?
+
+        E rimasta = E0 * (1 - np.exp(-a * lato))    <-- da passare al vicino di fronte
+
+def emissione()
+    e = 1e-4    il concetto è: e -> 0
+    A1 = 8 * pi * h * lambda^3 * (1/E1 - 1/e)
+    A2 = 8 * pi * h * lambda^3 * (1/E2 - 1/e)
+    n1, n2 con boltzmann ...
+    P = A1 * n1 * (E1 - e) + A2 * n2 * (E2 - e)
+    R = P * t   energia radiata
+    cell.E -= R
+
