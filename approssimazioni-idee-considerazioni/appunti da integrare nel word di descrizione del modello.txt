@@ -1,10 +1,19 @@
 - statistica di Boltzmann per determinare quantità di atomi eccitati
 
-- se due particelle AE entrano nella stessa cella le trattiamo come un'unica cosa
-- se due particelle AE sono insieme in una cella possono continuare a viaggiare insieme o splittarsi? (possiamo l'energia rimanente della particella può essere spezzata e scatterata in più direzioni)?
+- se due particelle AE sono insieme in una cella possono continuare a viaggiare insieme o splittarsi? (l'energia rimanente della particella può essere spezzata e scatterata in più direzioni)?
 
 - peso della quantità di fotoni determinato dal rapporto della numerosità di un certo tipo di fotone rispetto al numero totale di tutti i fotoni emessi dalla cella
 
 - particelle di velocità diversa tramite probabilità massima inferiore a uno (e probabilità molto intensa a partire dal centro alto e diminuisce allontanarsi da quel punto).
 
 - quando la particella AE arriva sul bordo la cancelliamo allo stato successivo.
+
+- aggiungere come parametro il numero di fotoni, perché si spalmano attorno per ryleigh.
+
+- provare a modificare la classe per esecuzione di automi "paralleli" 
+
+- REGOLE SEMPLICI: bisogna stabilire delle regole semplici, banali principi intuitivi, per vedere come si comporta il sistema. le varie leggi che descrivono i processi che avvengono durante il fenomeno dovrebbero emergere naturalmente. (secondo me la cosa più semplice da fare è utilizzare una distribuzione statica orientata lungo la direzione dove viaggia la particella e generare un numero casuale che confrontato col valore della distribuzione manda o no la particella in quella direzione).
+
+1) per cominciare cercare di vedere tramite l'esecuzione semplificata dell'automa come si comportano esclusivamente le particelle e come eccitano l'atmosfera, senza visualizzare e/o calcolare nient'altro (quindi neanche i fotoni).
+2) introdurre la diseccitazione dell'atmosfera, ovvero l'emissione di fotoni, tramite la diffusione e lo scattering (per questi utilizziamo leggi conosciute, perché in realtà ci concentriamo sulla simulazione del viaggio delle particelle e la cessione dell'energia all'atmosfera).
+3) introdurre anche dissipazione termica e scambi di calore (a volte induce effetti convettivi ma non è influente nella generazione delle aurore boreali perché prima che si generino spostamenti percettibili le particelle sono già andate lontano e gli atomi eccitati sono già decaduti, potrebbe essere interessante studiare quanto e come scaldano l'atmosfera le particelle!!) forse sarebbe meglio non includere l'effetto di trasmissione del calore perché aumenta di molto i calcoli senza dare un'effettivo contributo significativo alla simulazione.
