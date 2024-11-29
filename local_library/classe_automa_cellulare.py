@@ -85,9 +85,10 @@ class CellularAutomata3D:
 
         for v in changes:
             target = pos + v  # Calculate the coordinates of a potential neighbor
+            v1,v2,v3 = v
             if self.domain(target[0], target[1], target[2]): # Check if the neighbor is within the simulation domain
                 if np.all(target >= 0) and np.all(target < self.state.shape): # Check if the neighbor is within the grid boundaries
-                    neighbours[str(v)] = target  # Add neighbor coordinates to the dictionary
+                    neighbours[(v1,v2,v3)] = target  # Add neighbor coordinates to the dictionary
                 else:
                     out_positions.append(target)  # Add out-of-bounds neighbor coordinates to the list
 
@@ -136,13 +137,14 @@ class CellularAutomata3D:
         numpy.ndarray: The next state of the automaton.
     """
     def next_state(self, reduced=False):
+        # UTILIZZARE LA REDUCED MODE SOLO SE LE REGOLE NON NASCONDONO CONDIZIONI DI RINASCITA
         self.nextstate = self.state.copy()  # Create a copy of the current state to store the next state
 
         if reduced:  # Optimized update: only update cells around active cells
             already_done = []  # Keep track of cells that have already been updated
             for X, Y, Z in self.active_cells:
                 around = self.get_neighborhood_coords(x=X, y=Y, z=Z)  # Get neighbors of active cells
-                around[str(np.array((0, 0, 0)))] = np.array((X, Y, Z))  # Include the active cell itself
+                around[(0, 0, 0)] = np.array((X, Y, Z))  # Include the active cell itself
 
                 for x, y, z in around.values():  # Iterate over neighbors
                     if self.domain(x, y, z) and (x, y, z) not in already_done:
@@ -227,7 +229,7 @@ if __name__ == "__main__":
     Update function for the animation.  This function is called repeatedly by FuncAnimation to update the plot.
     """
     def update(frame):
-        automaton.next_state(reduced=True)  # Update the automaton's state
+        automaton.next_state(reduced=False)  # Update the automaton's state
         plt.cla()  # Clear the previous plot
 
         # Sum the layers to create a 2D representation for display
