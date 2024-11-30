@@ -118,7 +118,7 @@ class CellularAutomata3D:
 
         # Apply each rule in the rules list
         for rule in self.rules:
-            self.nextstate[x][y][z] = rule(self.state[x][y][z], near)  # Apply the rule and update the next state
+            self.nextstate[x][y][z] += rule(self, self.state[x][y][z], near)  # Apply the rule and update the next state
 
         # Update the list of active cells
         active = self.is_active(self.nextstate[x][y][z])
@@ -136,7 +136,7 @@ class CellularAutomata3D:
     Returns:
         numpy.ndarray: The next state of the automaton.
     """
-    def next_state(self, reduced=False):
+    def next_state(self, reduced=False, automerge=False):
         # UTILIZZARE LA REDUCED MODE SOLO SE LE REGOLE NON NASCONDONO CONDIZIONI DI RINASCITA
         self.nextstate = self.state.copy()  # Create a copy of the current state to store the next state
 
@@ -157,7 +157,8 @@ class CellularAutomata3D:
                         if self.domain(x, y, z):
                             self.apply_rules(x, y, z)  # Apply rules to each cell
 
-        self.state = self.nextstate  # Update the current state with the next state
+        if automerge:
+            self.state = self.nextstate  # Update the current state with the next state
         return self.nextstate
 
     """
@@ -200,14 +201,22 @@ if __name__ == "__main__":
     """
     Example rule: A cell becomes active if it has one or fewer active neighbors.
     """
-    def rule_example(cell, neighbors):
+    def rule_example(self, cell, neighbors):
         active_neighbors = sum(
             1 for n1, n2, n3 in neighbors.values() if automaton.is_active(automaton.state[n1, n2, n3])
         )
         if automaton.is_active(cell):
-            return 0  # Deactivate the cell if it's already active
+            return -1  # Deactivate the cell if it's already active
         else:
             return int(active_neighbors <= 1)  # Activate the cell if it has 1 or fewer active neighbors
+    
+    def rule_example1(self, cell, neighbors):
+        d = (0,0,1)
+        if d in neighbors.keys():
+            x,y,z = neighbors[d]
+            return self.state[x,y,z]-cell
+        else:
+            return -cell
 
 
     dimension = 11
@@ -221,7 +230,7 @@ if __name__ == "__main__":
     automaton = CellularAutomata3D(
         state_matrix=initial_state,
         lista_celle_attive=a,
-        rules_list=[rule_example],
+        rules_list=[rule_example1,rule_example],
         simulation_space_geometry=lambda x1, x2, x3: (x1 - r) ** 2 + (x2 - r) ** 2 + (x3 - r) ** 2 <= r ** 2,
     )
 
@@ -229,7 +238,10 @@ if __name__ == "__main__":
     Update function for the animation.  This function is called repeatedly by FuncAnimation to update the plot.
     """
     def update(frame):
-        automaton.next_state(reduced=False)  # Update the automaton's state
+        if frame%2==0:
+            automaton.state = automaton.next_state(reduced=False, automerge=False)
+        else:
+            automaton.next_state(reduced=False, automerge=True)
         plt.cla()  # Clear the previous plot
 
         # Sum the layers to create a 2D representation for display
