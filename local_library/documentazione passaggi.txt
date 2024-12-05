@@ -1,0 +1,12 @@
+STEP:
+1) implementare la diffusione della luce
+   a) per rappresentare l'atmosfera utilizzo un dizionario dove le
+      chiavi sono le specie atomiche e i valori un vettore di matrici cubiche
+      (l'indice del vettore rappresnta lo stato eccitato, e la mtrice cubica le
+      numerosità in ogni cella)
+   b) per rappresentare la luce emessa utilizzo la stessa tecnica
+   c) per emettere faccio decadere e determino semplicemente il numero di fotoni
+      e poi sommo la matrice dei fotoni con quella atmosferica dello stato eccitato
+      appena inferiore facendo attenzione che potrebbero fotoni con la stessa energia da specie diverse
+∞)implementare gli scambi di calore
+∞+1)introdurre moti convettivi dell'atmosfera
