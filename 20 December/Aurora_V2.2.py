@@ -6,7 +6,7 @@ import time
 import os
 import cv2
 
-# Device configuration
+# Device configuration, still not implemented
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # Constants
@@ -33,11 +33,9 @@ radiative_energy = torch.zeros((D, H, W), device=device, dtype=torch.float64)
 is_source = torch.zeros((D, H, W), device=device, dtype=torch.float64)
 has_particle = torch.zeros((D, H, W), device=device, dtype=torch.float64)
 
-# Set random source cells
 for _ in range(N):
     is_source[_, N//2, N-1] = 1.0
 
-# Vectorized excitation
 def excitation(energy, temperature, is_source, has_particle, p):
     # Create a mask for cells where excitation occurs
     random_probs = torch.rand_like(is_source, device=device)
@@ -52,7 +50,6 @@ def excitation(energy, temperature, is_source, has_particle, p):
     energy[mask_1] += 5e13
     temperature[mask_1] = ((2 * energy[mask_1]) / (3 * kB)) / 1e15
 
-# Vectorized emission
 def emission(energy, temperature, radiative_energy):
     mask = energy > 1e14
 
@@ -66,9 +63,8 @@ def emission(energy, temperature, radiative_energy):
     energy[mask] -= radiative_energy[mask]
     temperature[mask] = ((2 * energy[mask]) / (3 * kB)) / 1e15
 
-# Function to get neighbors in a batch operation (all particles at once)
 def get_neighbors(z, y, x, grid_size):
-    # Apply neighbor offsets to each particle position (using modular arithmetic for periodic boundaries)
+    # Apply neighbor offsets to each particle position
     neighbors = []
     for dz, dy, dx in neighbor_offsets:
         nz = (z + dz) % grid_size[0]
@@ -85,14 +81,11 @@ def diffusion(energy, temperature, has_particle, D, H, W, t_step, K0, T0, A, kB)
     indices = torch.nonzero(particle_mask, as_tuple=False)
 
     for x, y, z in indices:
-        # The current cell's temperature and energy
         cell_T = temperature[x, y, z]
-        cell_E = energy[x, y, z]
-        # Create a list to store the weights for the neighbors
         weight_list = []
         neighbors = []
 
-        # Iterate through all possible neighbors (6-connected neighbors)
+        # Iterate through all possible neighbors
         for dx, dy, dz in [(-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1)]:
             nx, ny, nz = x + dx, y + dy, z + dz
 
@@ -101,14 +94,12 @@ def diffusion(energy, temperature, has_particle, D, H, W, t_step, K0, T0, A, kB)
                 continue
 
             neighbor_T = temperature[nx, ny, nz]
-            neighbor_E = energy[nx, ny, nz]
 
             # Compute the pointer (distance vector) between the current cell and the neighbor
-            pointer = torch.tensor([dx, dy, dz], dtype=torch.float32)  # Tensor for pointer
+            pointer = torch.tensor([dx, dy, dz], dtype=torch.float32, device=device)  # Tensor for pointer
 
             # Compute the weight based on the distance and the B-field line component
             if torch.norm(pointer) != 0:
-                # Compute weight based on B-field alignment (simplified)
                 lin_weight = (torch.norm(pointer @ B_field_lines) + 1) * 0.5
                 if lin_weight == 0.5:
                     lin_weight = 0.007
@@ -118,10 +109,10 @@ def diffusion(energy, temperature, has_particle, D, H, W, t_step, K0, T0, A, kB)
                 K = K0 * (cell_T / T0) ** (3 / 2) / 1e15
 
                 # Calculate temperature gradient, ensure no division by zero
-                T_grad = (neighbor_T - cell_T) / (torch.norm(pointer) + 1e-35) / 1e15  # Add small value to prevent division by zero
+                T_grad = (neighbor_T - cell_T) / (torch.norm(pointer) + 1e-35) / 1e15
 
                 # Calculate the heat flux (diffused energy)
-                q = -K * log_weight * T_grad  # Heat flux equation
+                q = -K * log_weight * T_grad
                 diffused_E = q * A * t_step * 1e45
                 
                 # print(f"Diffused energy: {diffused_E}")
@@ -130,7 +121,6 @@ def diffusion(energy, temperature, has_particle, D, H, W, t_step, K0, T0, A, kB)
                 energy[x, y, z] -= diffused_E
                 energy[nx, ny, nz] += diffused_E
 
-                # Update the temperatures based on new energy
                 temperature[x, y, z] = ((2 * energy[x, y, z]) / (3 * kB)) / 1e15
                 temperature[nx, ny, nz] = ((2 * energy[nx, ny, nz]) / (3 * kB)) / 1e15
 
@@ -139,14 +129,11 @@ def diffusion(energy, temperature, has_particle, D, H, W, t_step, K0, T0, A, kB)
             weight_list.append(log_weight)
 
         # Move the particle to a new neighbor based on the weight distribution
-        if neighbors:  # Only proceed if there are neighbors to choose from
+        if neighbors: 
             selected_neigh = random.choices(neighbors, weights=weight_list, k=1)[0]
             new_x, new_y, new_z = selected_neigh
 
-            # Now, use a mask to move the particle:
-            # Set the new position in `has_particle` to 1 (indicating particle is now there)
             has_particle[new_x, new_y, new_z] = 1
-            # Set the old position to 0 (clear the original position)
             has_particle[x, y, z] = 0
 
     # Ensure that any NaNs are handled
