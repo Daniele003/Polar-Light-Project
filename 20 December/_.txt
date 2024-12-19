@@ -1,1 +1,10 @@
 caricare tutti i file in questa folder
+
+appunti:
+le sorgenti sono le celle che ricevono la radiazione solare,
+e non cambiano durante l'esecuzione del programma 
+(sono come degli "alimentatori"); le  celle con has_particle 
+hanno ricevuto la radiazione, ma non sono necessariamente sorgenti: 
+la radiazione può essergli arrivata per diffusione. Ogni cella ha una 
+certa energia, e in funzione di questa e del intervallo temporale 
+dipende l'emissività di ciascuna cella.
