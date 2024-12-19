@@ -67,6 +67,8 @@ print("♪ Fatto\n")
 all_positions = np.zeros(shape=(num_steps, num_particles, 3))
 all_positions[0] = r
 
+print(f"le condizioni iniziali sono:\n velocità:\n{v}\n posizioni:\n{r}\n")
+
 # Simulazione
 print("comincio i calcoli della simulazione ...")
 print(

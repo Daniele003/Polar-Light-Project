@@ -51,7 +51,7 @@ y = radii * np.sin(theta) * np.sin(phi)
 z = radii * np.cos(phi)
 r = np.stack(
     [x, y, z], axis=1
-)  # facciamo in modo che le righe siano gli assi e le colonne le particelle
+)  # facciamo in modo che le colonne siano gli assi e le righe le particelle
 
 # Velocità iniziali
 vx = 1e4 * np.random.uniform(-0.1, 0.1, num_particles)
@@ -59,12 +59,14 @@ vy = 1e4 * np.random.uniform(-0.1, 0.1, num_particles)
 vz = 1e3 * np.random.uniform(0, 0.1, num_particles)
 v = np.stack(
     [vx, vy, vz], axis=1
-)  # facciamo in modo che le righe siano gli assi e le colonne le particelle
+)  # facciamo in modo che le colonne siano gli assi e le righe le particelle
 print("♪ Fatto\n")
 
 # Lista per memorizzare le posizioni nel tempo
 all_positions = np.zeros(shape=(num_steps, num_particles, 3))
 all_positions[0] = r
+
+print(f"le condizioni iniziali sono:\n velocità:\n{v}\n posizioni:\n{r}\n")
 
 # Simulazione
 print("comincio i calcoli della simulazione ...")
