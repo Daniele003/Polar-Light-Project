@@ -104,7 +104,7 @@ def diffusion(energy, temperature, has_particle, D, H, W, t_step, K0, T0, A, kB)
             neighbor_E = energy[nx, ny, nz]
 
             # Compute the pointer (distance vector) between the current cell and the neighbor
-            pointer = torch.tensor([dx, dy, dz], dtype=torch.float32)  # Tensor for pointer
+            pointer = torch.tensor([dx, dy, dz], dtype=torch.float32, device=device)  # Tensor for pointer
 
             # Compute the weight based on the distance and the B-field line component
             if torch.norm(pointer) != 0:
