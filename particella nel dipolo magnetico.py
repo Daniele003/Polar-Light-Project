@@ -9,6 +9,7 @@ from scipy.constants import mu_0 as μ0, pi as π
 num_particles = 10
 num_steps = 2000
 dt = 2e-10
+frame_stride = 20  # 100 frame totali per un'animazione fluida e leggera
 
 earth_radius = 6371e3
 karman_line = 100e3
@@ -168,18 +169,15 @@ high_atm_trace = go.Surface(
 
 fig = go.Figure(data=[earth_trace, atm_trace, high_atm_trace])
 
+# Stato iniziale (passo 0) per ogni particella
 for i in range(num_particles):
-  px = all_positions[:, i, 0]
-  py = all_positions[:, i, 1]
-  pz = all_positions[:, i, 2]
-
   fig.add_trace(
       go.Scatter3d(
-          x=px,
-          y=py,
-          z=pz,
+          x=[all_positions[0, i, 0]],
+          y=[all_positions[0, i, 1]],
+          z=[all_positions[0, i, 2]],
           mode="lines+markers",
-          marker=dict(size=[4] + [1.5] * (num_steps - 2) + [4]),
+          marker=dict(size=4),
           line=dict(width=2.5),
           name=f"P{i} (START→END)",
           legendgroup="particles",
@@ -188,7 +186,55 @@ for i in range(num_particles):
   )
 
 total_traces = 3 + num_particles
+particle_indices = list(range(3, total_traces))
+# --- 4. FRAME PER LO SLIDER TEMPORALE ---
+step_indices = list(range(0, num_steps, frame_stride))
+if step_indices[-1] != num_steps - 1:
+  step_indices.append(num_steps - 1)
+frames = []
+slider_steps = []
+for idx, k in enumerate(step_indices):
+  frame_name = f"step_{k}"
+  frame_data = []
+  for i in range(num_particles):
+    px = all_positions[: k + 1, i, 0]
+    py = all_positions[: k + 1, i, 1]
+    pz = all_positions[: k + 1, i, 2]
+    # Evidenzia il punto iniziale (size=4) e la posizione corrente all'istante k (size=5)
+    marker_sizes = [4] + [1.5] * max(0, k - 1) + ([5] if k > 0 else [])
+    frame_data.append(
+        go.Scatter3d(
+            x=px,
+            y=py,
+            z=pz,
+            marker=dict(size=marker_sizes),
+        )
+    )
+  frames.append(
+      go.Frame(
+          name=frame_name,
+          data=frame_data,
+          traces=particle_indices,
+      )
+  )
 
+  t_elapsed = k * dt
+  slider_steps.append(
+      dict(
+          method="animate",
+          args=[
+              [frame_name],
+              dict(
+                  mode="immediate",
+                  frame=dict(duration=0, redraw=True),
+                  transition=dict(duration=0),
+              ),
+          ],
+          label=f"{t_elapsed:.1e}s",
+      )
+  )
+fig.frames = frames
+# --- 5. CONTROLLI SFERE, TRAIETTORIE E ANIMAZIONE ---
 sphere_menu_buttons = []
 sphere_names = ["Earth", "Kármán line", "Final frontier"]
 for s_idx, s_name in enumerate(sphere_names):
@@ -207,7 +253,6 @@ for s_idx, s_name in enumerate(sphere_names):
       )
   )
 
-particle_indices = list(range(3, total_traces))
 particle_menu_buttons = [
     dict(
         label="Tutte le traiettorie",
@@ -226,6 +271,17 @@ for i in range(num_particles):
       )
   )
 
+play_pause_buttons = [
+        label="Play",
+            None,
+                frame=dict(duration=50, redraw=True),
+                fromcurrent=True,
+        label="Pausa",
+            [None],
+                frame=dict(duration=0, redraw=False),
+                mode="immediate",
+]
+
 axis_range = [-0.3e8, 0.3e8]
 camera_pose = dict(
     eye=dict(x=1.6, y=1.6, z=1.1),
@@ -234,7 +290,7 @@ camera_pose = dict(
 )
 
 fig.update_layout(
-    margin=dict(t=115, l=10, r=10, b=10),
+    margin=dict(t=115, l=10, r=10, b=95),
     scene=dict(
         xaxis=dict(range=axis_range, title=dict(text="X [m]")),
         yaxis=dict(range=axis_range, title=dict(text="Y [m]")),
@@ -265,9 +321,32 @@ fig.update_layout(
             yanchor="top",
             showactive=False,
         ),
+            buttons=play_pause_buttons,
+            type="buttons",
+            direction="left",
+            x=0.0,
+            y=0.02,
+            xanchor="left",
+            yanchor="bottom",
+            showactive=False,
+        ),
+    ],
+    sliders=[
+            active=0,
+            currentvalue=dict(
+                prefix="Tempo trascorso: ",
+                visible=True,
+                xanchor="right",
+            ),
+            pad=dict(t=45, b=10),
+            len=0.82,
+            x=0.16,
+            y=0.0,
+            steps=slider_steps,
+        )
     ],
     title=dict(
-        text=f"Simulazione {dt * num_steps:.2e} s — Sfere e traiettorie"
+        text=f"Simulazione {dt * num_steps:.2e} s — Slider temporale e controllo 3D"
     ),
 )
 
@@ -278,6 +357,7 @@ with open("screenshot_camera_meta.json", "w", encoding="utf-8") as f:
           "axis_range": axis_range,
           "dt": dt,
           "num_steps": num_steps,
+          "frame_stride": frame_stride,
       },
       f,
       indent=2,
