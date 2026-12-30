@@ -187,12 +187,15 @@ for i in range(num_particles):
 
 total_traces = 3 + num_particles
 particle_indices = list(range(3, total_traces))
+
 # --- 4. FRAME PER LO SLIDER TEMPORALE ---
 step_indices = list(range(0, num_steps, frame_stride))
 if step_indices[-1] != num_steps - 1:
   step_indices.append(num_steps - 1)
+
 frames = []
 slider_steps = []
+
 for idx, k in enumerate(step_indices):
   frame_name = f"step_{k}"
   frame_data = []
@@ -200,8 +203,15 @@ for idx, k in enumerate(step_indices):
     px = all_positions[: k + 1, i, 0]
     py = all_positions[: k + 1, i, 1]
     pz = all_positions[: k + 1, i, 2]
+
     # Evidenzia il punto iniziale (size=4) e la posizione corrente all'istante k (size=5)
-    marker_sizes = [4] + [1.5] * max(0, k - 1) + ([5] if k > 0 else [])
+    if k == 0:
+      marker_sizes = [4]
+    elif k == 1:
+      marker_sizes = [4, 5]
+    else:
+      marker_sizes = [4] + [1.5] * (k - 1) + [5]
+
     frame_data.append(
         go.Scatter3d(
             x=px,
@@ -210,6 +220,7 @@ for idx, k in enumerate(step_indices):
             marker=dict(size=marker_sizes),
         )
     )
+
   frames.append(
       go.Frame(
           name=frame_name,
@@ -233,7 +244,9 @@ for idx, k in enumerate(step_indices):
           label=f"{t_elapsed:.1e}s",
       )
   )
+
 fig.frames = frames
+
 # --- 5. CONTROLLI SFERE, TRAIETTORIE E ANIMAZIONE ---
 sphere_menu_buttons = []
 sphere_names = ["Earth", "Kármán line", "Final frontier"]
@@ -272,14 +285,31 @@ for i in range(num_particles):
   )
 
 play_pause_buttons = [
+    dict(
         label="Play",
+        method="animate",
+        args=[
             None,
+            dict(
                 frame=dict(duration=50, redraw=True),
+                transition=dict(duration=0),
                 fromcurrent=True,
-        label="Pausa",
-            [None],
-                frame=dict(duration=0, redraw=False),
                 mode="immediate",
+            ),
+        ],
+    ),
+    dict(
+        label="Pausa",
+        method="animate",
+        args=[
+            [None],
+            dict(
+                frame=dict(duration=0, redraw=False),
+                transition=dict(duration=0),
+                mode="immediate",
+            ),
+        ],
+    ),
 ]
 
 axis_range = [-0.3e8, 0.3e8]
@@ -321,6 +351,7 @@ fig.update_layout(
             yanchor="top",
             showactive=False,
         ),
+        dict(
             buttons=play_pause_buttons,
             type="buttons",
             direction="left",
@@ -332,6 +363,7 @@ fig.update_layout(
         ),
     ],
     sliders=[
+        dict(
             active=0,
             currentvalue=dict(
                 prefix="Tempo trascorso: ",
